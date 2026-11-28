@@ -30,9 +30,11 @@ import {staffLoginEmail} from '@/lib/staff-login';
 import {SupportPanel,useSupportConversations} from './support-conversations';
 import {AdminDomainAssignment} from './admin-domain-assignment';
 import {NotificationBell,AdminNotifications,useNotifications} from './notification-center';
-import {StartChoiceScreen} from './start-choice';
+import {EnrollmentNotice} from './enrollment-notice';
+import {requirePortalAccess,signInIdentifier} from '@/lib/enrollment';
+import {AdminEnrollment} from './admin-enrollment';
 import {canSubmitWork,A2_SUBMISSIONS_TIME,type StartChoice,type StartOptions} from '@/lib/start-choice';
-import {A2SubmissionStatus,A2EarlyBirdCard} from './a2-submission-window';
+
 import {verifiedWorkspaceUser,createWorkspaceRefreshGate} from '@/lib/workspace-session';
 
 const studentTabs = [
@@ -47,6 +49,7 @@ const studentTabs = [
 const adminTabs = [
   "Overview",
   "Students & records",
+  "Enrollment",
   "Batches",
   "Weekly tracking",
   "Candidates",
@@ -133,6 +136,7 @@ export function AcademyCloud({
   const refresh = (fresh = false) => refreshGate.run(async isCurrent => {
     const current = await verifiedWorkspaceUser(cloud.auth);
     if (!isCurrent()) return;
+    if(current && page!=="verify" && !["login","register","admin-login"].includes(page) && !await requirePortalAccess())return;
     setUser(current);
     if (!current) {
       setLoading(false);
@@ -152,6 +156,7 @@ export function AcademyCloud({
       if (!isCurrent()) return;
       setProfiles(p.data||[]);setRecords(r.data||[]);
       if(page==='student'){
+       const ensured=await cloud.rpc('pfsa_ensure_legacy_start');if(ensured.error)throw ensured.error;
        const [selection,options]=await Promise.all([cloud.from('pfsa_start_selections').select('*').eq('user_id',current.id).maybeSingle(),cloud.rpc('pfsa_start_options')]);
        if(selection.error||options.error)throw selection.error||options.error;
        if (!isCurrent()) return;
@@ -239,30 +244,10 @@ export function AcademyCloud({
     await run(
       async () => {
         const email = page==='admin-login'?staffLoginEmail(field(form,'email')):field(form, "email"),
-          password = field(form, "password");
-        if (page === "register") {
-          const { data, error } = await cloud.auth.signUp({
-            email,
-            password,
-            options: {
-              data: { name: field(form, "name") },
-              emailRedirectTo: window.location.origin + "/login",
-            },
-          });
-          if (error) throw error;
-          if (!data.session) {
-            setNotice(
-              "Check your email to confirm your account, then sign in.",
-            );
-            return;
-          }
-        } else {
-          const { error } = await cloud.auth.signInWithPassword({
-            email,
-            password,
-          });
-          if (error) throw error;
-        }
+          password = String(new FormData(form).get("password")||"");
+        if(page==='register'){window.location.assign('/register');return;}
+        await signInIdentifier(email,password);
+        if(!await requirePortalAccess())return;
         const {
           data: { user: u },
         } = await cloud.auth.getUser();
@@ -492,7 +477,8 @@ export function AcademyCloud({
       <button disabled={busy}>Save profile</button>
     </form>
   );
-  if (["login", "register", "admin-login"].includes(page)) return <AuthAccess page={page} busy={busy} notice={notice} onPassword={auth} google={()=>void run(async()=>{const {error}=await cloud.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/auth/callback',scopes:'email profile'}});if(error)throw error;},'Redirecting to Google…')}/>;
+  if(page==="register")return <EnrollmentNotice/>;
+  if (["login", "admin-login"].includes(page)) return <AuthAccess page={page} busy={busy} notice={notice} onPassword={auth} google={()=>void run(async()=>{const {error}=await cloud.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+'/auth/callback',scopes:'email profile'}});if(error)throw error;},'Redirecting to Google…')}/>;
   if (page === "verify")
     return (
       <main className="cloud-auth">
@@ -594,7 +580,7 @@ export function AcademyCloud({
         <a href="/student">Open student workspace</a>
       </main>
     );
-  if(page==='student'&&!isAdmin&&application&&!startChoice)return <StartChoiceScreen userId={user.id} name={me?.name||'student'} domain={programme?.title||String(application.data.programme)} options={startOptions} onDone={refresh} dark={dark} error={notice}/>;
+
   const start = new Date(anchor);
   start.setDate(start.getDate() - start.getDay());
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -612,7 +598,7 @@ export function AcademyCloud({
           <b>{isAdmin ? "Academy administration" : "Student Workspace"}</b>
         </a>
         <div className={!isAdmin?'student-workspace-actions':undefined}>
-          {!isAdmin&&<NotificationBell state={notificationState} onEarlyBird={()=>setTab('Certification')} onTasks={()=>setTab("Tasks")}/>}
+          {!isAdmin&&<NotificationBell state={notificationState} onTasks={()=>setTab("Tasks")}/>}
           <button
             aria-label="Change colour theme"
             onClick={() => {
@@ -658,8 +644,7 @@ export function AcademyCloud({
       {!isAdmin&&<CompletionCelebration userId={user.id} programme={programme?.id} completed={completed} prepaid={own.some(r=>r.kind==='payment')} onCertification={()=>setTab('Certification')}/>}
       <div className="cloud-main">
         {!isAdmin&&tab==="Today"&&!application&&<aside className="student-program-prompt" aria-labelledby="student-program-prompt-title"><div><small>YOUR NEXT STEP</small><h2 id="student-program-prompt-title">Kindly select your Program</h2><p>Choose your internship domain to receive your offer letter and access your weekly tasks, schedule and learning resources.</p></div><a href="/internships">Select your Program →</a></aside>}
-        {!isAdmin&&isA2&&tab==='Today'&&<A2SubmissionStatus choice={startChoice} now={clock} onEarlyBird={()=>setTab('Certification')}/>}
-        {!isAdmin&&!isA2&&tab==="Today"&&startChoice&&!startChoice.legacy_access&&<div className="cloud-order-status cloud-start-banner"><strong>{startChoice.mode==='early'?'Early Start · learning access open':'Regular Start · learning access open'}</strong><p>{startChoice.mode==='early'?'Your ₹400 document bundle payment is recorded for manual review. Complete the four weekly tasks before document issuance.':'Your workspace and offer letter are available. You can submit all four weekly tasks now. Your assigned batch dates remain unchanged.'}</p></div>}
+        {!isAdmin&&tab==="Today"&&startChoice&&<div className="cloud-order-status cloud-start-banner"><strong>Learning access</strong><p>Your workspace and offer letter remain available. Check Tasks for your submission schedule.</p></div>}
         <div className="cloud-heading">
           <div>
             <small>
@@ -681,6 +666,7 @@ export function AcademyCloud({
             {notice}
           </p>
         )}
+        {isAdmin&&tab==="Enrollment"&&<AdminEnrollment/>}
         {isAdmin && ["Overview","Students & records","Batches","Weekly tracking"].includes(tab) && <AdminReports view={tab} profiles={profiles} records={records} busy={busy} run={run}/>}
         {isAdmin && tab === "Candidates" && (
           <section>
@@ -1046,7 +1032,7 @@ export function AcademyCloud({
                 </button>
               ))}
             </div>
-            {!learningOpen ? isA2&&clock<A2_SUBMISSIONS_TIME?<div className="a2-task-locked" role="status"><strong>★ Want to submit early?</strong><p>A2/2026 regular submissions open on <b>5 December 2026, 12:00 AM IST</b>. Choose the ₹400 Early Bird bundle in Certification to submit before this date. Your offer letter and learning resources remain available.</p><button onClick={()=>setTab('Certification')}>★ View Early Bird in Certification →</button></div>:<p role="status">{startChoice?'Complete your Early Start payment submission or contact Support to open learning access.':'Choose your start option first.'}</p> : activeTask ? (
+            {!learningOpen ? <p role="status">{isA2&&clock<A2_SUBMISSIONS_TIME?'A2/2026 submissions open on 5 December 2026 (IST). Your offer letter and resources remain available.':'Contact academy support to confirm your submission access.'}</p> : activeTask ? (
               <>
                 <h3>{activeTask.data.title}</h3>
                 <p>{activeTask.data.description}</p>
@@ -1149,7 +1135,7 @@ export function AcademyCloud({
             ) && <p>No resources have been published for your domain.</p>}
           </section>
         )}
-        {!isAdmin && tab === "Certification" && <>{isA2&&<A2EarlyBirdCard userId={user.id} records={own} choice={startChoice} now={clock} onDone={()=>refresh(true)}/>}<CertificationCards records={own} userId={user.id} email={me?.email || user.email} programme={programme?.id} completed={completed} busy={busy} run={run}/></>}
+        {!isAdmin && tab === "Certification" && <><CertificationCards records={own} userId={user.id} email={me?.email || user.email} programme={programme?.id} completed={completed} busy={busy} run={run}/></>}
 
       </div>
     </main>

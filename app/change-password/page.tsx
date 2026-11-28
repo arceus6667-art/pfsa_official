@@ -1,0 +1,11 @@
+"use client";
+import {useEffect,useState,type FormEvent} from 'react';
+import {cloud} from '@/lib/pfsa-cloud';
+import {accessStatus,enrollmentRequest} from '@/lib/enrollment';
+import '@/components/auth-access.css';
+export default function ChangePassword(){
+ const[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ useEffect(()=>{let active=true;void(async()=>{const{data:{user},error}=await cloud.auth.getUser();if(error||!user){window.location.replace('/login');return;}const status=await accessStatus();if(!status.must_change_password){window.location.replace(status.authorized?'/student':'/register');return;}if(active)setReady(true);})().catch(e=>setNotice(e.message));return()=>{active=false;};},[]);
+ async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=new FormData(e.currentTarget),password=String(form.get('password')||'');if(password!==form.get('confirm')){setNotice('The passwords do not match.');return;}setBusy(true);try{await enrollmentRequest({action:'change-password',password});await cloud.auth.signOut({scope:'local'});window.location.replace('/login?passwordChanged=1');}catch(e){setNotice(e instanceof Error?e.message:'Unable to save your password.');}finally{setBusy(false);}}
+ return <main className="pfsa-access"><section className="access-card" style={{maxWidth:500,margin:'8vh auto',background:'white',borderRadius:20}}><h1>Secure your account</h1><p>Replace your temporary password before entering the portal. Use 12–128 characters, including uppercase, lowercase, a number and a symbol.</p>{ready&&<form onSubmit={save}><label>New password<input name="password" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label><label>Confirm new password<input name="confirm" type="password" required minLength={12} maxLength={128} autoComplete="new-password"/></label><button className="access-submit" disabled={busy}>{busy?'Saving…':'Save password and sign in'}</button></form>}<p role="status">{notice||(!ready?'Checking your account…':'')}</p><button disabled={busy} onClick={async()=>{await cloud.auth.signOut({scope:'local'});window.location.assign('/login');}}>Sign out</button></section></main>;
+}
