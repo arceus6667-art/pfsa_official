@@ -23,6 +23,7 @@ import {readAllRows} from "@/lib/admin-pagination";
 import {CertificationCards} from "./certification-cards";
 import {AdminCertificatePayments} from "./admin-certificate-payments";
 import {CommunityCenter,useCommunityOverview} from './community-center';
+import {ProgramEntitlements} from './program-entitlements';
 import {profileChanges} from "@/lib/profile-fields";
 import { orderName, orderReady, reviewDue } from "@/lib/document-order";
 import {rememberProgramme,completePendingApplication} from "@/lib/application-flow";
@@ -291,9 +292,7 @@ export function AcademyCloud({
           );
         }
       },
-      page === "register"
-        ? "Check your email to confirm your account."
-        : "Signed in.",
+      "Signed in.",
     );
   };
   const uploadForm = async (
@@ -527,7 +526,7 @@ export function AcademyCloud({
         <a href="/">← Academy home</a>
         <h1>Choose your forensic learning pathway</h1>
         <p>
-          One internship per student. Applications are reviewed by the academy.
+          Digital Forensics Internship Program · INR 500 enrollment · One-month virtual internship with flexible completion timelines. Pramaan Forensics Academy is an initiative of Skill Set Go Edutech.
         </p>
         <p role="status">{notice}</p>
         <div className="cloud-grid">
@@ -536,13 +535,13 @@ export function AcademyCloud({
               <small>{p.domain}</small>
               <h2>{p.title}</h2>
               <p>{p.description}</p>
-              <p>Four weeks · Virtual</p>
+              <p>One month · Virtual · Complete at your own pace</p>
               <button
                 disabled={busy || loading || !!application}
                 onClick={() => {
                   rememberProgramme(p.id);
                   if (!user) {
-                    window.location.assign("/login?programme="+encodeURIComponent(p.id));
+                    window.location.assign("/register?programme="+encodeURIComponent(p.id));
                     return;
                   }
                   run(
@@ -555,11 +554,12 @@ export function AcademyCloud({
                   ? "✓ Applied"
                   : application
                     ? "Already enrolled"
-                    : "Apply now"}
+                    : user ? "Select programme" : "View Program Details & Enroll"}
               </button>
             </article>
           ))}
         </div>
+        <ProgramEntitlements enrollLink/>
         <DomainGuides />
         <a href="/student">Open student workspace →</a>
       </main>
