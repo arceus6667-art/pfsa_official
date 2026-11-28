@@ -2,7 +2,8 @@ export type StartChoice = {user_id:string;programme:string;mode:'early'|'regular
 export const A2_SUBMISSIONS_AT='2026-12-05T00:00:00+05:30';
 export const A2_SUBMISSIONS_TIME=Date.parse(A2_SUBMISSIONS_AT);
 export type StartOptions = {version:string;batch:string;start_at:string;submission_at?:string;early_available:boolean;early_price:number};
-export function canSubmitWork(choice:StartChoice|null,now=Date.now(),batch?:string){
+export function canSubmitWork(choice:StartChoice|null,now=Date.now(),batch?:string,accountClass?:string){
+ if(accountClass==='PAID_ENROLLMENT_USER')return true;
  if(batch==='A2/2026'&&now<A2_SUBMISSIONS_TIME)return !!choice&&choice.mode==='early'&&!!choice.payment_id;
  return !!choice && (choice.mode==='regular' || choice.legacy_access || Date.parse(choice.start_at)<=now || (choice.mode==='early' && !!choice.payment_id));
 }

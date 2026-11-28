@@ -22,6 +22,7 @@ import {AdminReports} from "./admin-reports";
 import {readAllRows} from "@/lib/admin-pagination";
 import {CertificationCards} from "./certification-cards";
 import {AdminCertificatePayments} from "./admin-certificate-payments";
+import {CommunityCenter,useCommunityOverview} from './community-center';
 import {profileChanges} from "@/lib/profile-fields";
 import { orderName, orderReady, reviewDue } from "@/lib/document-order";
 import {rememberProgramme,completePendingApplication} from "@/lib/application-flow";
@@ -60,6 +61,7 @@ const adminTabs = [
   "Submissions",
   "Documents",
   "Payments",
+  "Community Management",
   "Notifications",
   "Support",
 ];
@@ -97,6 +99,7 @@ export function AcademyCloud({
   const [startChoice,setStartChoice]=useState<StartChoice|null>(null),[startOptions,setStartOptions]=useState<StartOptions|null>(null),[clock,setClock]=useState(Date.now());
   const [candidatePage,setCandidatePage]=useState(1);
   const [includedDocuments,setIncludedDocuments]=useState(false);
+  const [accountClass,setAccountClass]=useState<string|null>(null);
   const [refreshGate] = useState(createWorkspaceRefreshGate);
   const [assessmentTab,setAssessmentTab]=useState<'pending'|'completed'>('pending');
   const allSubmissions=records.filter(r=>r.kind==='submission');
@@ -111,7 +114,8 @@ export function AcademyCloud({
   const notificationState=useNotifications(page==="student"||page==="admin"?user?.id:undefined,isAdmin);
   const me = profiles.find((p) => p.id === user?.id);
   const isA2 = me?.cohort === 'A2/2026';
-  const learningOpen=canSubmitWork(startChoice,clock,me?.cohort);
+  const isPaid=accountClass==='PAID_ENROLLMENT_USER';
+  const learningOpen=canSubmitWork(startChoice,clock,me?.cohort,accountClass||undefined);
   useEffect(()=>{if(!isA2)return;const timer=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(timer);},[isA2]);
   const application = records.find(
     (r) => r.kind === "application" && r.user_id === user?.id,
@@ -127,6 +131,7 @@ export function AcademyCloud({
   const programme = programmes.find(
     (p) => p.id === application?.data.programme,
   );
+  const communityState=useCommunityOverview(user?.id,!!user&&(isAdmin||isPaid),!!isAdmin,programme?.id);
   const offer = own.find(r => r.kind === 'document' && r.data.type === 'Offer Letter' && r.data.status === 'published' && r.data.programme === programme?.id);
   const tasks = records.filter(
     (r) =>
@@ -162,7 +167,7 @@ export function AcademyCloud({
        const [selection,options,enrollment]=await Promise.all([cloud.from('pfsa_start_selections').select('*').eq('user_id',current.id).maybeSingle(),cloud.rpc('pfsa_start_options'),cloud.from('pfsa_enrollments').select('account_class,payment_confirmed,profile_validated').eq('user_id',current.id).single()]);
        if(selection.error||options.error||enrollment.error)throw selection.error||options.error||enrollment.error;
        if (!isCurrent()) return;
-       setStartChoice(selection.data);setStartOptions(options.data);setIncludedDocuments(enrollment.data.account_class==='PAID_ENROLLMENT_USER'&&enrollment.data.payment_confirmed&&enrollment.data.profile_validated);
+       setStartChoice(selection.data);setStartOptions(options.data);setAccountClass(enrollment.data.account_class);setIncludedDocuments(enrollment.data.account_class==='PAID_ENROLLMENT_USER'&&enrollment.data.payment_confirmed&&enrollment.data.profile_validated);
       }
     }
     setLoading(false);
@@ -631,7 +636,7 @@ export function AcademyCloud({
         </div>
       </header>
       <nav>
-        {(isAdmin ? adminTabs : studentTabs).map((t) => (
+        {(isAdmin ? adminTabs : isPaid ? [...studentTabs.filter(t=>t!=='Schedule'),'Community'] : studentTabs).map((t) => (
           <button
             className={tab === t ? "active" : ""}
             key={t}
@@ -640,14 +645,14 @@ export function AcademyCloud({
               setNotice("");
             }}
           >
-            {t}{t==='Support'&&supportState.unread.length>0&&<span className="support-nav-badge" aria-label={supportState.unread.length+' unread support replies'}>{supportState.unread.length}</span>}
+            {t}{['Community','Community Management'].includes(t)&&communityState.totalUnread>0&&<span className="support-nav-badge" aria-label={communityState.totalUnread+' unread community messages'}>{communityState.totalUnread>99?'99+':communityState.totalUnread}</span>}{t==='Support'&&supportState.unread.length>0&&<span className="support-nav-badge" aria-label={supportState.unread.length+' unread support replies'}>{supportState.unread.length}</span>}
           </button>
         ))}
       </nav>
       {!isAdmin&&<CompletionCelebration userId={user.id} programme={programme?.id} completed={completed} prepaid={includedDocuments||own.some(r=>r.kind==='payment')} onCertification={()=>setTab('Certification')}/>}
       <div className="cloud-main">
         {!isAdmin&&tab==="Today"&&!application&&<aside className="student-program-prompt" aria-labelledby="student-program-prompt-title"><div><small>YOUR NEXT STEP</small><h2 id="student-program-prompt-title">Kindly select your Program</h2><p>Choose your internship domain to receive your offer letter and access your weekly tasks, schedule and learning resources.</p></div><a href="/internships">Select your Program →</a></aside>}
-        {!isAdmin&&tab==="Today"&&startChoice&&<div className="cloud-order-status cloud-start-banner"><strong>Learning access</strong><p>Your workspace and offer letter remain available. Check Tasks for your submission schedule.</p></div>}
+        {!isAdmin&&tab==="Today"&&startChoice&&<div className="cloud-order-status cloud-start-banner"><strong>Learning access</strong><p>{isPaid?'Your workspace and assignments stay available at your own pace, including after the official batch end date.':'Your workspace and offer letter remain available. Check Tasks for your submission schedule.'}</p></div>}
         <div className="cloud-heading">
           <div>
             <small>
@@ -887,6 +892,7 @@ export function AcademyCloud({
               ))}
           </section>
         )}
+        {((!isAdmin&&isPaid&&tab==='Community')||(isAdmin&&tab==='Community Management'))&&<CommunityCenter state={communityState} userId={user.id} isAdmin={!!isAdmin}/>}
         {isAdmin&&tab==="Notifications"&&<AdminNotifications state={notificationState} profiles={profiles} userId={user.id}/>}
         {tab === "Support" && <SupportPanel records={records} profiles={profiles} userId={user.id} isAdmin={isAdmin} busy={busy} run={run} state={supportState}/>}
         {!isAdmin && tab === "Profile" && (
@@ -925,7 +931,7 @@ export function AcademyCloud({
                 </article>
               </div>
             </section>
-            <section>
+            {!isPaid&&<section>
               <h2>Upcoming deadlines</h2>
               {tasks
                 .filter(
@@ -940,11 +946,12 @@ export function AcademyCloud({
               {!tasks.length && (
                 <p>Your academy will publish your task deadlines here.</p>
               )}
-            </section>
+            </section>}
+            {isPaid&&<section><h2>Self-paced internship</h2><p>Your assignments, resources and submissions stay available at your own pace, including after the official batch end date. Batch dates do not automatically lock your work or disqualify you. Complete all four assignments and obtain staff assessment and approval for your included documents.</p><button onClick={()=>setTab('Tasks')}>Continue assignments</button></section>}
           </>
         )}
-        {!isAdmin && tab === "Schedule" && <div className="student-mobile-schedule"><StudentMonthCalendar tasks={tasks} onTask={w=>{setDescriptionText("");setWeek(w);setTab("Tasks");}}/></div>}
-        {!isAdmin && tab === "Schedule" && (
+        {!isAdmin && !isPaid && tab === "Schedule" && <div className="student-mobile-schedule"><StudentMonthCalendar tasks={tasks} onTask={w=>{setDescriptionText("");setWeek(w);setTab("Tasks");}}/></div>}
+        {!isAdmin && !isPaid && tab === "Schedule" && (
           <section className="student-desktop-schedule">
         <div className="cloud-heading">
               <h2>Weekly Schedule</h2>
@@ -1029,7 +1036,7 @@ export function AcademyCloud({
               <>
                 <h3>{activeTask.data.title}</h3>
                 <p>{activeTask.data.description}</p>
-                <p>Deadline: {activeTask.data.due}</p>
+                {isPaid?<p className="cloud-order-status">Self-paced assignment. You can submit after the official batch end date; staff assessment and completion approval still apply.</p>:<p>Deadline: {activeTask.data.due}</p>}
                 {renderFile(activeTask)}
                 {submissions.find((r) => Number(r.data.week) === week) ? (
                   <article>
