@@ -5,7 +5,7 @@ import {isExperienceCertificate,renderExperienceCanvas} from './experience-certi
 async function image(src:string){const img=new Image();img.src=src;await img.decode();return img;}
 export async function renderCompletionCanvas(record:CloudRecord){
  if(isExperienceCertificate(record))return renderExperienceCanvas(record);
- if(record.kind!=='document'||record.data.status!=='published'||!['Certificate of Experience','Letter of Recommendation','Letter of Experience','Letter of Completion'].includes(String(record.data.type)))throw Error('This document is not available for download.');
+ if(record.kind!=='document'||record.data.status!=='published'||!['Certificate of Completion','Certificate of Experience','Letter of Recommendation','Letter of Experience','Letter of Completion'].includes(String(record.data.type)))throw Error('This document is not available for download.');
  const canvas=document.createElement('canvas');canvas.width=1240;canvas.height=1754;const context=canvas.getContext('2d');if(!context)throw Error('Unable to render document.');const ctx:CanvasRenderingContext2D=context;
  const [header,stamp,founder,coordinator]=await Promise.all([image('/assets/documents/offer-template-preview.png'),image(academy.stamp),image(academy.founderSignature),image(academy.coordinatorSignature)]);
  ctx.fillStyle='#fff';ctx.fillRect(0,0,1240,1754);
@@ -29,4 +29,3 @@ export async function renderCompletionCanvas(record:CloudRecord){
  ctx.strokeStyle='#142542';ctx.beginPath();ctx.moveTo(70,sy);ctx.lineTo(430,sy);ctx.moveTo(780,sy);ctx.lineTo(1170,sy);ctx.stroke();ctx.fillStyle='#142542';ctx.font='bold 26px Georgia';ctx.fillText(academy.founder,70,sy+45);ctx.fillText(academy.coordinator,780,sy+45);ctx.font='italic 24px Georgia';ctx.fillText('Founder',70,sy+80);ctx.fillText('Programme Coordinator',780,sy+80);
  ctx.strokeStyle='#b78c3d';ctx.beginPath();ctx.moveTo(70,1616);ctx.lineTo(1170,1616);ctx.stroke();ctx.textAlign='center';ctx.font='17px Arial';ctx.fillText(academy.email+'   |   '+academy.phone+'   |   '+academy.website,620,1650);ctx.font='italic 18px Georgia';ctx.fillText('Verify by document number at https://'+academy.website+'/verify',620,1684);return canvas;
 }
-

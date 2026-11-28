@@ -1,0 +1,52 @@
+-- Run after fixtures + migration, within the same ROLLBACK transaction.
+do $$ declare legacy uuid:=current_setting('pfsa.test.legacy')::uuid;paid uuid:=current_setting('pfsa.test.paid')::uuid;partial uuid:=current_setting('pfsa.test.partial')::uuid;other uuid:=current_setting('pfsa.test.other')::uuid;administrator uuid:=current_setting('pfsa.test.admin')::uuid;s jsonb;o public.pfsa_certificate_orders;n integer;begin
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',legacy,'role','authenticated','app_metadata','{}'::jsonb)::text,true);
+ s:=public.pfsa_certificate_state();if s->>'can_purchase'<>'true' then raise exception 'Eligible legacy student cannot buy';end if;
+ begin perform public.pfsa_begin_certificate_checkout(false);raise exception 'Terms bypass';exception when raise_exception then if sqlerrm='Terms bypass' then raise;end if;end;
+ o:=public.pfsa_begin_certificate_checkout(true);if o.status<>'pending' or o.amount<>500 then raise exception 'Checkout must be pending INR 500';end if;
+ begin perform public.pfsa_begin_certificate_checkout(true);raise exception 'Duplicate checkout accepted';exception when unique_violation then null;end;
+ begin perform public.pfsa_admin_verify_cashfree(legacy,'TEST-CF-ORDER','TEST-CF-PAYMENT',500,'INR','cashfree-legacy@example.invalid',true,'Synthetic rollback verification');raise exception 'Student verified payment';exception when insufficient_privilege then null;end;
+ if exists(select 1 from public.pfsa_records where user_id=legacy and kind='document' and data->>'type'<>'Offer Letter') then raise exception 'Pending checkout issued documents';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',partial,'role','authenticated','app_metadata','{}'::jsonb)::text,true);
+ s:=public.pfsa_certificate_state();if s->>'can_purchase'<>'false' or s->>'partial_review'<>'true' or s->'entitlements'->>'certificate'<>'true' or s->'entitlements'->>'lor'<>'false' then raise exception 'Historical partial entitlement changed';end if;
+ begin perform public.pfsa_begin_certificate_checkout(true);raise exception 'Partial purchase charged again';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',paid,'role','authenticated','app_metadata','{}'::jsonb)::text,true);
+ s:=public.pfsa_certificate_state();if s->>'can_purchase'<>'false' or s->'entitlements'->>'certificate'<>'true' or s->'entitlements'->>'lor'<>'true' then raise exception 'Included entitlements missing';end if;
+ begin perform public.pfsa_begin_certificate_checkout(true);raise exception 'Paid enrollment charged again';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',administrator,'role','authenticated','app_metadata',jsonb_build_object('pfsa_role','admin'))::text,true);
+ begin perform public.pfsa_admin_approve_completion(paid,'mobile','Synthetic approval');raise exception 'Unassessed work approved';exception when raise_exception then if sqlerrm='Unassessed work approved' then raise;end if;end;
+ perform public.pfsa_admin_certificate_status(o.id,'under_verification','Matching provider record');
+ begin perform public.pfsa_admin_verify_cashfree(legacy,'TEST-CF-ORDER','TEST-CF-PAYMENT',400,'INR','cashfree-legacy@example.invalid',true,'Synthetic rollback verification');raise exception 'Wrong amount accepted';exception when raise_exception then if sqlerrm='Wrong amount accepted' then raise;end if;end;
+ begin perform public.pfsa_admin_verify_cashfree(legacy,'TEST-CF-ORDER','TEST-CF-PAYMENT',500,'INR','cashfree-other@example.invalid',true,'Synthetic rollback verification');raise exception 'Wrong payer accepted';exception when raise_exception then if sqlerrm='Wrong payer accepted' then raise;end if;end;
+ begin perform public.pfsa_admin_verify_cashfree(legacy,'TEST-CF-ORDER','TEST-CF-PAYMENT',500,'INR','cashfree-legacy@example.invalid',false,'Synthetic rollback verification');raise exception 'Unchecked provider record accepted';exception when raise_exception then if sqlerrm='Unchecked provider record accepted' then raise;end if;end;
+ perform public.pfsa_admin_verify_cashfree(legacy,'TEST-CF-ORDER','TEST-CF-PAYMENT',500,'INR','cashfree-legacy@example.invalid',true,'Synthetic rollback verification');
+ if exists(select 1 from public.pfsa_records where user_id=legacy and kind='document' and data->>'type'<>'Offer Letter') then raise exception 'Verified payment bypassed completion approval';end if;
+ begin perform public.pfsa_admin_verify_cashfree(other,'TEST-CF-ORDER-OTHER','TEST-CF-PAYMENT',500,'INR','cashfree-other@example.invalid',true,'Synthetic rollback duplicate check');raise exception 'Cashfree transaction reused';exception when unique_violation then null;end;
+ update public.pfsa_records set data=data||'{"status":"reviewed","marks":82}'::jsonb where kind='submission' and user_id in (legacy,paid,partial);
+ perform public.pfsa_admin_approve_completion(paid,'mobile','All four assessed weeks approved');
+ perform public.pfsa_admin_approve_completion(legacy,'mobile','All four assessed weeks approved');
+ perform public.pfsa_admin_approve_completion(legacy,'mobile','Idempotent repeated approval');
+ if (select count(*) from public.pfsa_records where user_id=legacy and kind='document' and data->>'type'<>'Offer Letter')<>2 then raise exception 'Legacy issuance or idempotency failed';end if;
+ if (select count(*) from public.pfsa_records where user_id=paid and kind='document' and data->>'type'<>'Offer Letter')<>2 or exists(select 1 from public.pfsa_records where user_id=paid and kind='payment') or exists(select 1 from public.pfsa_certificate_orders where user_id=paid) then raise exception 'Paid included issuance failed';end if;
+ perform public.pfsa_admin_resolve_certificate_review(partial,'mobile',false,true,'Grant missing recommendation without a second charge');
+ perform public.pfsa_admin_approve_completion(partial,'mobile','Historical entitlement completion approved');
+ if (select count(*) from public.pfsa_records where user_id=partial and kind='document' and data->>'type'<>'Offer Letter')<>2 then raise exception 'Historical partial resolution duplicated or omitted documents';end if;
+ begin
+ insert into public.pfsa_records(kind,user_id,data) select kind,user_id,data from public.pfsa_records where user_id=legacy and kind='document' and data->>'type'='Certificate of Completion' limit 1;
+ raise exception 'Duplicate generated document accepted';exception when unique_violation then null;end;
+ begin perform public.pfsa_admin_certificate_status(o.id,'rejected','Attempted invalid downgrade');raise exception 'Verified transaction downgraded';exception when raise_exception then if sqlerrm='Verified transaction downgraded' then raise;end if;end;
+ if exists(select 1 from cf_baseline where records is distinct from (select md5(string_agg(row_to_json(r)::text,'' order by id)) from public.pfsa_records r where not exists(select 1 from cf_fixtures f where f.id=r.user_id))) then raise exception 'Historical financial / document records changed';end if;
+ if exists(select 1 from cf_baseline where profiles is distinct from (select md5(string_agg(row_to_json(p)::text,'' order by id)) from public.pfsa_profiles p where not exists(select 1 from cf_fixtures f where f.id=p.id))) then raise exception 'Historical profiles changed';end if;
+ if exists(select 1 from cf_baseline where enrollments is distinct from (select md5(string_agg(row_to_json(e)::text,'' order by user_id)) from public.pfsa_enrollments e where not exists(select 1 from cf_fixtures f where f.id=e.user_id))) then raise exception 'Historical classifications changed';end if;
+end $$;
+select set_config('request.jwt.claims',jsonb_build_object('sub',current_setting('pfsa.test.legacy'),'role','authenticated','app_metadata','{}'::jsonb)::text,true);
+set local role authenticated;
+do $$ begin
+ if exists(select 1 from public.pfsa_certificate_orders where user_id<>auth.uid()) then raise exception 'Cross-user order read';end if;
+ begin update public.pfsa_certificate_orders set status='verified' where user_id=auth.uid();raise exception 'Direct student verification allowed';exception when insufficient_privilege then null;end;
+ begin insert into public.pfsa_completion_approvals(user_id,programme,approved_by,notes) values(auth.uid(),'mobile',auth.uid(),'Forged approval');raise exception 'Student completion approval allowed';exception when insufficient_privilege then null;end;
+ begin insert into public.pfsa_records(kind,user_id,data) values('payment',auth.uid(),'{"programme":"mobile","package":"experience","utr":"FORGED","terms_accepted":1}');raise exception 'Old manual checkout allowed';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+select 'PASS: entitlements, historical preservation, no repeat charges, verified provider matching, amount/email checks, completion approval, issuance, transaction/document deduplication and RLS' as result;
+rollback;

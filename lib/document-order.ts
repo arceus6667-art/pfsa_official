@@ -18,7 +18,7 @@ export function reviewDue(order: CloudRecord, records:CloudRecord[] = []) {
 }
 export function orderReady(order: CloudRecord, docs: CloudRecord[]) {
  const published = docs.filter(d => d.data.status === 'published' && (!order.data.programme || d.data.programme === order.data.programme));
- const experience = published.some(d => ['Certificate of Experience','Letter of Experience','Letter of Completion'].includes(String(d.data.type)));
+ const experience = published.some(d => ['Certificate of Completion','Certificate of Experience','Letter of Experience','Letter of Completion'].includes(String(d.data.type)));
  const lor = published.some(d => d.data.type === 'Letter of Recommendation');
  return ['bundle','199','200','600'].includes(String(order.data.package)) ? experience && lor : order.data.package === 'recommendation' ? lor : experience;
 }

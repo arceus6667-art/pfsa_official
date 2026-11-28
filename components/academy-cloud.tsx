@@ -21,6 +21,7 @@ import {confirmDocumentName,ensureDocumentIdentity} from "@/lib/auth-flow";
 import {AdminReports} from "./admin-reports";
 import {readAllRows} from "@/lib/admin-pagination";
 import {CertificationCards} from "./certification-cards";
+import {AdminCertificatePayments} from "./admin-certificate-payments";
 import {profileChanges} from "@/lib/profile-fields";
 import { orderName, orderReady, reviewDue } from "@/lib/document-order";
 import {rememberProgramme,completePendingApplication} from "@/lib/application-flow";
@@ -95,6 +96,7 @@ export function AcademyCloud({
     [search, setSearch] = useState(""), [descriptionText,setDescriptionText]=useState("");
   const [startChoice,setStartChoice]=useState<StartChoice|null>(null),[startOptions,setStartOptions]=useState<StartOptions|null>(null),[clock,setClock]=useState(Date.now());
   const [candidatePage,setCandidatePage]=useState(1);
+  const [includedDocuments,setIncludedDocuments]=useState(false);
   const [refreshGate] = useState(createWorkspaceRefreshGate);
   const [assessmentTab,setAssessmentTab]=useState<'pending'|'completed'>('pending');
   const allSubmissions=records.filter(r=>r.kind==='submission');
@@ -157,10 +159,10 @@ export function AcademyCloud({
       setProfiles(p.data||[]);setRecords(r.data||[]);
       if(page==='student'){
        const ensured=await cloud.rpc('pfsa_ensure_legacy_start');if(ensured.error)throw ensured.error;
-       const [selection,options]=await Promise.all([cloud.from('pfsa_start_selections').select('*').eq('user_id',current.id).maybeSingle(),cloud.rpc('pfsa_start_options')]);
-       if(selection.error||options.error)throw selection.error||options.error;
+       const [selection,options,enrollment]=await Promise.all([cloud.from('pfsa_start_selections').select('*').eq('user_id',current.id).maybeSingle(),cloud.rpc('pfsa_start_options'),cloud.from('pfsa_enrollments').select('account_class,payment_confirmed,profile_validated').eq('user_id',current.id).single()]);
+       if(selection.error||options.error||enrollment.error)throw selection.error||options.error||enrollment.error;
        if (!isCurrent()) return;
-       setStartChoice(selection.data);setStartOptions(options.data);
+       setStartChoice(selection.data);setStartOptions(options.data);setIncludedDocuments(enrollment.data.account_class==='PAID_ENROLLMENT_USER'&&enrollment.data.payment_confirmed&&enrollment.data.profile_validated);
       }
     }
     setLoading(false);
@@ -399,6 +401,7 @@ export function AcademyCloud({
             <select name="type">
               <option>Offer Letter</option>
               <option>Letter of Experience</option>
+              <option>Certificate of Completion</option>
               <option>Letter of Completion</option>
               <option>Letter of Recommendation</option>
               <option>Letter of Excellence</option>
@@ -641,7 +644,7 @@ export function AcademyCloud({
           </button>
         ))}
       </nav>
-      {!isAdmin&&<CompletionCelebration userId={user.id} programme={programme?.id} completed={completed} prepaid={own.some(r=>r.kind==='payment')} onCertification={()=>setTab('Certification')}/>}
+      {!isAdmin&&<CompletionCelebration userId={user.id} programme={programme?.id} completed={completed} prepaid={includedDocuments||own.some(r=>r.kind==='payment')} onCertification={()=>setTab('Certification')}/>}
       <div className="cloud-main">
         {!isAdmin&&tab==="Today"&&!application&&<aside className="student-program-prompt" aria-labelledby="student-program-prompt-title"><div><small>YOUR NEXT STEP</small><h2 id="student-program-prompt-title">Kindly select your Program</h2><p>Choose your internship domain to receive your offer letter and access your weekly tasks, schedule and learning resources.</p></div><a href="/internships">Select your Program →</a></aside>}
         {!isAdmin&&tab==="Today"&&startChoice&&<div className="cloud-order-status cloud-start-banner"><strong>Learning access</strong><p>Your workspace and offer letter remain available. Check Tasks for your submission schedule.</p></div>}
@@ -724,7 +727,7 @@ export function AcademyCloud({
                       disabled={busy}
                       onClick={() =>
                         run(async () => {
-                          if (r.data.type !== "Offer Letter") {
+                          if (r.data.type !== "Offer Letter" && r.data.status!=="published") {
                             const done = records.filter(
                               (x) =>
                                 x.kind === "submission" &&
@@ -732,20 +735,9 @@ export function AcademyCloud({
                                 x.data.programme === r.data.programme &&
                                 x.data.status === "reviewed",
                             );
-                            const paid = records.some(
-                              (x) =>
-                                x.kind === "payment" &&
-                                x.user_id === r.user_id &&
-                                x.data.status === "approved",
-                            );
-                            if (
-                              new Set(done.map((x) => x.data.week)).size !==
-                                4 ||
-                              !paid
-                            )
-                              throw new Error(
-                                "Four reviewed weekly projects and an approved payment are required.",
-                              );
+                            const eligibility=await cloud.rpc('pfsa_admin_can_publish_completion',{candidate:r.user_id,domain_id:r.data.programme,document_type:r.data.type});
+                            if(eligibility.error)throw eligibility.error;
+                            if(new Set(done.map(x=>x.data.week)).size!==4||!eligibility.data)throw Error('Verified entitlement and approval of successful internship completion are required. Use Payments → Completion approval.');
                           }
                           await update(r, {
                             status:
@@ -850,7 +842,8 @@ export function AcademyCloud({
         )}
         {isAdmin && tab === "Payments" && (
           <section>
-            <h2>Manual UPI review</h2>
+            <AdminCertificatePayments profiles={profiles} records={records} onRefresh={()=>refresh(true)}/>
+            <h2>Historical payment records</h2>
             <p>
               Check the payment against your bank / GPay account before
               approval.

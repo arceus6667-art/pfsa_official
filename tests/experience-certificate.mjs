@@ -11,11 +11,12 @@ const experience=new Function('academy','programmes','document','Image',source('
 const base={id:'existing-record',kind:'document',user_id:'11111111-2222-4333-8444-555555555555',created_at:'2026-11-15T21:51:24.515564Z',data:{type:'Certificate of Experience',status:'published',candidate:'Previously Issued Student',number:'PFSA-EXP-2026-EXISTING-NUMBER',programme:'cloud',batch:'A1/2026',start_date:'2026-11-17',end_date:'2026-12-14'}};
 const before=JSON.stringify(base),fields=experience.experienceFields(base);
 assert.equal(fields.issueDate,'16 November 2026');assert.equal(fields.duration,'4 Weeks (28 Days)');assert.equal(fields.studentId,base.user_id);
-for(const domain of programmes){for(const type of ['Certificate of Experience','Letter of Experience','Letter of Completion']){
+for(const domain of programmes){for(const type of ['Certificate of Completion','Certificate of Experience','Letter of Experience','Letter of Completion']){
  drawn=[];text=[];const record={...base,data:{...base.data,programme:domain.id,type,path:'legacy-upload.pdf'}};
  await experience.renderExperienceCanvas(record);assert.equal(canvas.width,1491);assert.equal(canvas.height,1055);assert.equal(drawn.length,1);assert.equal(drawn[0][0].src,'/assets/documents/experience-certificate-template-v3.png');
  assert.ok(text.some(t=>t.value===domain.title));assert.ok(text.some(t=>t.value===fields.issueDate));assert.ok(text.some(t=>t.value===base.user_id));assert.ok(text.some(t=>t.value.includes(base.data.number)));
  const domainText=text.find(t=>t.value===domain.title);assert.ok(domainText.x>=442&&domainText.x+domainText.width<=754);assert.ok(text.some(t=>t.value===academy.email));assert.ok(text.some(t=>t.value===academy.website));
+ if(type==='Certificate of Completion')assert.ok(text.some(t=>t.value==='CERTIFICATE OF COMPLETION'));
 }}
 for(const name of ['Very Long '.repeat(12).trim(),'W'.repeat(120)]){text=[];await experience.renderExperienceCanvas({...base,data:{...base.data,candidate:name}});const lines=text.filter(t=>t.x===746&&t.y>=420&&t.y<=455);assert.ok(lines.length<=2);assert.ok(lines.every(t=>t.width<=780));assert.equal(lines.map(t=>t.value).join('').replace(/\s/g,''),name.replace(/\s/g,''));}
 assert.equal(JSON.stringify(base),before,'Historical document identity must not change');

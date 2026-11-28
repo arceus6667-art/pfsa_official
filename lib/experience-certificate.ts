@@ -4,7 +4,7 @@ import {academy} from './academy-config';
 
 export const EXPERIENCE_TEMPLATE='/assets/documents/experience-certificate-template-v3.png';
 export function isExperienceCertificate(record:CloudRecord){
- return record.kind==='document'&&['Certificate of Experience','Letter of Experience','Letter of Completion'].includes(String(record.data.type));
+ return record.kind==='document'&&['Certificate of Completion','Certificate of Experience','Letter of Experience','Letter of Completion'].includes(String(record.data.type));
 }
 export function experienceFields(record:CloudRecord){
  const d=record.data,start=Date.parse(String(d.start_date||'')+'T00:00:00Z'),end=Date.parse(String(d.end_date||'')+'T00:00:00Z');
@@ -33,6 +33,7 @@ export async function renderExperienceCanvas(record:CloudRecord){
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Unable to render certificate.');
  const background=new Image();background.src=EXPERIENCE_TEMPLATE;await background.decode();
  ctx.drawImage(background,0,0,1491,1055);ctx.fillStyle='#080e32';ctx.textAlign='center';
+ if(record.data.type==='Certificate of Completion'){ctx.fillStyle='#fff';ctx.fillRect(245,252,1005,62);ctx.fillStyle='#080e32';fitText(ctx,'CERTIFICATE OF COMPLETION',746,302,935,54,'Georgia',true);}
  let size=42;ctx.font=`bold ${size}px Georgia`;
  while(ctx.measureText(fields.name).width>780&&size>28){size--;ctx.font=`bold ${size}px Georgia`;}
  if(ctx.measureText(fields.name).width<=780)ctx.fillText(fields.name,746,444);
