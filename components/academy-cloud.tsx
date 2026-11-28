@@ -145,6 +145,7 @@ export function AcademyCloud({
     const current = await verifiedWorkspaceUser(cloud.auth);
     if (!isCurrent()) return;
     if(current && page!=="verify" && !["login","register","admin-login"].includes(page) && !await requirePortalAccess())return;
+    if (!isCurrent()) return; // Auth events can replace the session while authorization is resolving.
     setUser(current);
     if (!current) {
       setLoading(false);
