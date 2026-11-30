@@ -98,6 +98,8 @@ export function AcademyCloud({
     [week, setWeek] = useState(1),
     [search, setSearch] = useState(""), [descriptionText,setDescriptionText]=useState("");
   const [startChoice,setStartChoice]=useState<StartChoice|null>(null),[startOptions,setStartOptions]=useState<StartOptions|null>(null),[clock,setClock]=useState(Date.now());
+  const [verificationNumber,setVerificationNumber]=useState("");
+  useEffect(()=>{if(page!=="verify")return;let current=true;const number=new URLSearchParams(window.location.search).get("number")?.trim();if(!number)return;setVerificationNumber(number);setBusy(true);void Promise.resolve(cloud.rpc("pfsa_verify",{document_number:number})).then(({data,error})=>{if(!current)return;if(error){setNotice("Verification is temporarily unavailable. Please retry.");return;}setSearch(data?.length?`${data[0].candidate} · ${data[0].type} · ${data[0].number}`:"No published document found.");setNotice("Verification complete.");}).catch(()=>{if(current)setNotice("Verification is temporarily unavailable. Please retry.");}).finally(()=>{if(current)setBusy(false);});return()=>{current=false;};},[page]);
   const [candidatePage,setCandidatePage]=useState(1);
   const [includedDocuments,setIncludedDocuments]=useState(false);
   const [accountClass,setAccountClass]=useState<string|null>(null);
@@ -512,7 +514,7 @@ export function AcademyCloud({
           >
             <label>
               Document number
-              <input name="number" required />
+              <input name="number" value={verificationNumber} onChange={e=>setVerificationNumber(e.target.value)} required />
             </label>
             <button disabled={busy}>Verify</button>
           </form>

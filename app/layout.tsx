@@ -13,6 +13,18 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <script async id="pfsa-google-ads-loader" src="https://www.googletagmanager.com/gtag/js?id=AW-18599003382" />
+        <script id="pfsa-google-ads-config" dangerouslySetInnerHTML={{__html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+var pfsaReferrer = '';
+try { var ref = new URL(document.referrer); pfsaReferrer = ref.origin + ref.pathname; } catch (_) {}
+gtag('config', 'AW-18599003382', {
+  page_location: window.location.origin + window.location.pathname,
+  page_referrer: pfsaReferrer
+});`}} />
+      </head>
       <body>{children}</body>
     </html>
   );

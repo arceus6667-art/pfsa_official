@@ -138,6 +138,13 @@ export const privacySections: readonly PolicySection[] = [
     ],
   },
   {
+    title: "Advertising measurement",
+    paragraphs: [
+      "Google Ads measurement is used across public pages and the internship portal to measure advertising activity. Google may process browser, device, cookie and page-visit information under its own policies. We do not deliberately send candidate names, email addresses, User IDs, passwords, submissions, community content or document details as advertising event data. Our tag configuration omits URL query strings and fragments from the page and referring URLs it supplies to Google.",
+      "You can manage advertising cookies and personalization through your browser and Google advertising settings. Browser privacy controls or content blockers may prevent measurement.",
+    ],
+  },
+  {
     title: "Security, retention and verification",
     paragraphs: [
       "Portal permissions restrict records by account role and community domain. Private uploads use restricted storage and time-limited download links. Password changes are required at first login for administrator-provisioned accounts; passwords must not be shared in community or support messages.",
