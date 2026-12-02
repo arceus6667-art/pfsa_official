@@ -36,7 +36,7 @@ import {NotificationBell,AdminNotifications,useNotifications} from './notificati
 import {EnrollmentNotice} from './enrollment-notice';
 import {requirePortalAccess,signInIdentifier} from '@/lib/enrollment';
 import {AdminEnrollment} from './admin-enrollment';
-import {canSubmitWork,A2_SUBMISSIONS_TIME,type StartChoice,type StartOptions} from '@/lib/start-choice';
+import {canSubmitWork,untilStart,A2_SUBMISSIONS_TIME,type StartChoice,type StartOptions} from '@/lib/start-choice';
 
 import {verifiedWorkspaceUser,createWorkspaceRefreshGate} from '@/lib/workspace-session';
 
@@ -103,6 +103,7 @@ export function AcademyCloud({
   const [candidatePage,setCandidatePage]=useState(1);
   const [includedDocuments,setIncludedDocuments]=useState(false);
   const [accountClass,setAccountClass]=useState<string|null>(null);
+  const [submissionAvailableAt,setSubmissionAvailableAt]=useState<string|null>(null);
   const [refreshGate] = useState(createWorkspaceRefreshGate);
   const [assessmentTab,setAssessmentTab]=useState<'pending'|'completed'>('pending');
   const allSubmissions=records.filter(r=>r.kind==='submission');
@@ -118,8 +119,10 @@ export function AcademyCloud({
   const me = profiles.find((p) => p.id === user?.id);
   const isA2 = me?.cohort === 'A2/2026';
   const isPaid=accountClass==='PAID_ENROLLMENT_USER';
-  const learningOpen=canSubmitWork(startChoice,clock,me?.cohort,accountClass||undefined);
-  useEffect(()=>{if(!isA2)return;const timer=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(timer);},[isA2]);
+  const submissionLocked=!!submissionAvailableAt&&clock<Date.parse(submissionAvailableAt);
+  const submissionOpenLabel=submissionAvailableAt?new Date(submissionAvailableAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+' IST':'';
+  const learningOpen=canSubmitWork(startChoice,clock,me?.cohort,accountClass||undefined,submissionAvailableAt);
+  useEffect(()=>{if(!isA2&&!submissionAvailableAt)return;const timer=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(timer);},[isA2,submissionAvailableAt]);
   const application = records.find(
     (r) => r.kind === "application" && r.user_id === user?.id,
   );
@@ -168,10 +171,10 @@ export function AcademyCloud({
       setProfiles(p.data||[]);setRecords(r.data||[]);
       if(page==='student'){
        const ensured=await cloud.rpc('pfsa_ensure_legacy_start');if(ensured.error)throw ensured.error;
-       const [selection,options,enrollment]=await Promise.all([cloud.from('pfsa_start_selections').select('*').eq('user_id',current.id).maybeSingle(),cloud.rpc('pfsa_start_options'),cloud.from('pfsa_enrollments').select('account_class,payment_confirmed,profile_validated').eq('user_id',current.id).single()]);
+       const [selection,options,enrollment]=await Promise.all([cloud.from('pfsa_start_selections').select('*').eq('user_id',current.id).maybeSingle(),cloud.rpc('pfsa_start_options'),cloud.from('pfsa_enrollments').select('account_class,payment_confirmed,profile_validated,submission_available_at').eq('user_id',current.id).single()]);
        if(selection.error||options.error||enrollment.error)throw selection.error||options.error||enrollment.error;
        if (!isCurrent()) return;
-       setStartChoice(selection.data);setStartOptions(options.data);setAccountClass(enrollment.data.account_class);setIncludedDocuments(enrollment.data.account_class==='PAID_ENROLLMENT_USER'&&enrollment.data.payment_confirmed&&enrollment.data.profile_validated);
+       setStartChoice(selection.data);setStartOptions(options.data);setAccountClass(enrollment.data.account_class);setSubmissionAvailableAt(enrollment.data.submission_available_at);setIncludedDocuments(enrollment.data.account_class==='PAID_ENROLLMENT_USER'&&enrollment.data.payment_confirmed&&enrollment.data.profile_validated);
       }
     }
     setLoading(false);
@@ -655,7 +658,7 @@ export function AcademyCloud({
       {!isAdmin&&<CompletionCelebration userId={user.id} programme={programme?.id} completed={completed} prepaid={includedDocuments||own.some(r=>r.kind==='payment')} onCertification={()=>setTab('Certification')}/>}
       <div className="cloud-main">
         {!isAdmin&&tab==="Today"&&!application&&<aside className="student-program-prompt" aria-labelledby="student-program-prompt-title"><div><small>YOUR NEXT STEP</small><h2 id="student-program-prompt-title">Kindly select your Program</h2><p>Choose your internship domain to receive your offer letter and access your weekly tasks, schedule and learning resources.</p></div><a href="/internships">Select your Program →</a></aside>}
-        {!isAdmin&&tab==="Today"&&startChoice&&<div className="cloud-order-status cloud-start-banner"><strong>Learning access</strong><p>{isPaid?'Your workspace and assignments stay available at your own pace, including after the official batch end date.':'Your workspace and offer letter remain available. Check Tasks for your submission schedule.'}</p></div>}
+        {!isAdmin&&tab==="Today"&&startChoice&&<div className="cloud-order-status cloud-start-banner"><strong>Learning access</strong><p>{submissionLocked?`Your portal is open. Task submissions start on ${submissionOpenLabel}. Time remaining: ${untilStart(submissionAvailableAt!,clock)}.`:isPaid?'Your workspace and assignments stay available at your own pace, including after the official batch end date.':'Your workspace and offer letter remain available. Check Tasks for your submission schedule.'}</p></div>}
         <div className="cloud-heading">
           <div>
             <small>
@@ -1035,12 +1038,13 @@ export function AcademyCloud({
                 </button>
               ))}
             </div>
-            {!learningOpen ? <p role="status">{isA2&&clock<A2_SUBMISSIONS_TIME?'A2/2026 submissions open on 5 December 2026 (IST). Your offer letter and resources remain available.':'Contact academy support to confirm your submission access.'}</p> : activeTask ? (
+            {!learningOpen&&!submissionLocked ? <p role="status">{isA2&&clock<A2_SUBMISSIONS_TIME?'A2/2026 submissions open on 5 December 2026 (IST). Your offer letter and resources remain available.':'Contact academy support to confirm your submission access.'}</p> : activeTask ? (
               <>
                 <h3>{activeTask.data.title}</h3>
                 <p>{activeTask.data.description}</p>
                 {isPaid?<p className="cloud-order-status">Self-paced assignment. You can submit after the official batch end date; staff assessment and completion approval still apply.</p>:<p>Deadline: {activeTask.data.due}</p>}
                 {renderFile(activeTask)}
+                {submissionLocked&&<p className="cloud-order-status" role="status"><strong>Task submissions open on {submissionOpenLabel}</strong><br/>Time remaining: {untilStart(submissionAvailableAt!,clock)}. You can read your task instructions, download resources and use the rest of your portal now.</p>}
                 {submissions.find((r) => Number(r.data.week) === week) ? (
                   <article>
                     <h3>Submitted</h3>
@@ -1062,7 +1066,7 @@ export function AcademyCloud({
                       }
                     </p>
                   </article>
-                ) : (
+                ) : submissionLocked ? <button disabled>Submissions are not open yet</button> : (
                   <form
                     key={String(programme?.id)+'-'+week}
                     className="cloud-form"

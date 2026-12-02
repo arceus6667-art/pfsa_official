@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+const code=ts.transpileModule(fs.readFileSync('lib/start-choice.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
+const {canSubmitWork}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const date='2026-12-15T00:00:00+05:30',opens=Date.parse(date);
+assert.equal(canSubmitWork(null,opens-1,'A2/2026','PAID_ENROLLMENT_USER',date),false);
+assert.equal(canSubmitWork(null,opens,'A2/2026','PAID_ENROLLMENT_USER',date),true);
+assert.equal(canSubmitWork(null,Date.parse('2027-02-01'),'A2/2026','PAID_ENROLLMENT_USER',date),true);
+assert.equal(canSubmitWork(null,opens-1,'A2/2026','PAID_ENROLLMENT_USER',null),true);
+assert.equal(canSubmitWork({mode:'regular'},opens-1,'A1/2026','LEGACY_USER',null),true);
+console.log('PASS: candidate-only gate before 15 December; exact opening, flexible completion and unaffected existing users.');
