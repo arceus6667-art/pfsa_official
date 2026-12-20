@@ -25,7 +25,15 @@ gtag('config', 'AW-18599003382', {
   page_referrer: pfsaReferrer
 });`}} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <script
+          async
+          id="pfsa-noupe-chatbot"
+          src="https://www.noupe.com/embed/01a2958ca440700082fe8304a912be4077a4.js"
+        />
+      </body>
     </html>
   );
 }
+
