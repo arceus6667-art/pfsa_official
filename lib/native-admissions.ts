@@ -1,6 +1,7 @@
 import {cloud} from './pfsa-cloud';
-export type Admission={id:string;kind:'internship'|'course';programme:string;name:string;email:string;amount:number|null;payment_status:string;review_status:string;created_at:string;phone?:string;city?:string;country?:string;institution?:string;education?:string;message?:string;admin_notes?:string;cf_payment_id?:string;cf_order_id?:string};
-export type AdmissionCatalog={internships:{id:string;title:string}[];courses:{id:string;title:string}[];internship_fee:number;payments_ready:boolean};
+export type Admission={id:string;kind:'internship'|'course';programme:string;name:string;email:string;amount:number|null;payment_status:string;review_status:string;created_at:string;batch_name:string|null;seat_expires_at:string|null;phone?:string;city?:string;country?:string;institution?:string;education?:string;message?:string;admin_notes?:string;cf_payment_id?:string;cf_order_id?:string};
+export type AdmissionBatch={name:string;start_date:string;capacity:number;remaining:number;enrollment_open:boolean};
+export type AdmissionCatalog={internships:{id:string;title:string}[];courses:{id:string;title:string}[];internship_fee:number;payments_ready:boolean;available_batch:AdmissionBatch;closed_batches:AdmissionBatch[]};
 export async function admissionRequest(body:Record<string,unknown>,admin=false){
  const session=admin?(await cloud.auth.getSession()).data.session:null;
  if(admin&&!session)throw Error('Please sign in as an administrator.');

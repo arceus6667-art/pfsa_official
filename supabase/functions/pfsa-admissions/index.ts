@@ -16,7 +16,7 @@ async function cashfree(path:string,options:RequestInit={}){
  return await r.json();
 }
 function safeApplication(r:Record<string,unknown>){
- return {id:r.id,kind:r.kind,programme:r.programme,name:r.name,email:r.email,amount:r.amount,payment_status:r.payment_status,review_status:r.review_status,created_at:r.created_at,paid_at:r.paid_at};
+ return {id:r.id,kind:r.kind,programme:r.programme,name:r.name,email:r.email,amount:r.amount,payment_status:r.payment_status,review_status:r.review_status,created_at:r.created_at,paid_at:r.paid_at,batch_name:r.batch_name,seat_expires_at:r.seat_expires_at};
 }
 async function ownApplication(body:Record<string,unknown>){
  if(typeof body.id!=='string'||!/^[a-f0-9-]{36}$/.test(body.id)||typeof body.token!=='string'||body.token.length<60||body.token.length>100)fail('Your application reference is invalid.',403);
@@ -56,12 +56,13 @@ Deno.serve(async req=>{
   let b;try{b=JSON.parse(raw);}catch{return reply({error:'Enter valid request details.'},400);}if(!b||typeof b!=='object'||Array.isArray(b))return reply({error:'Enter valid request details.'},400);
   if(b.action==='catalog'){
    const r=await service.from('pfsa_native_enrollment_settings').select('internship_fee').eq('singleton',true).single();if(r.error)throw r.error;
-   return reply({internships,courses:courseOptions,internship_fee:Number(r.data.internship_fee),payments_ready:ready()});
+   const seats=await service.rpc('pfsa_admission_availability');if(seats.error)throw seats.error;
+   return reply({internships,courses:courseOptions,internship_fee:Number(r.data.internship_fee),payments_ready:ready(),...seats.data});
   }
   if(b.action==='admin-list'||b.action==='admin-review'){
    const actor=await admin(req);
    if(b.action==='admin-list'){
-    let q=service.from('pfsa_admission_requests').select('id,kind,programme,name,email,phone,city,country,institution,education,message,amount,payment_status,review_status,admin_notes,cf_order_id,cf_payment_id,created_at,paid_at,reviewed_at',{count:'exact'}).order('created_at',{ascending:false});
+    let q=service.from('pfsa_admission_requests').select('id,kind,programme,name,email,phone,city,country,institution,education,message,amount,payment_status,review_status,admin_notes,cf_order_id,cf_payment_id,created_at,paid_at,reviewed_at,batch_name,seat_expires_at',{count:'exact'}).order('created_at',{ascending:false});
     if(['internship','course'].includes(b.kind))q=q.eq('kind',b.kind);
     const search=trim(b.search,100).replace(/[^\p{L}\p{N}@. +_-]/gu,'').replace(/[%_]/g,'');if(search)q=q.or(`name.ilike.%${search}%,email.ilike.%${search}%`);
     const offset=Math.max(0,Math.min(100000,Math.floor(Number(b.offset)||0)));const r=await q.range(offset,offset+24);if(r.error)throw r.error;
