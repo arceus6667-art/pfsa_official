@@ -1,29 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import {NativeEnrollment} from "./native-enrollment";
 import { cloud } from "@/lib/pfsa-cloud";
 import {
   enrollmentDescription,
   enrollmentTitle,
-  enrollmentFormDefault,
 } from "@/lib/enrollment";
 import "./auth-access.css";
 import { ProgramEntitlements } from "./program-entitlements";
 export function EnrollmentNotice({ detail }: { detail?: string }) {
-  const [url, setUrl] = useState(enrollmentFormDefault);
-  useEffect(() => {
-    let active = true;
-    void cloud
-      .from("pfsa_enrollment_settings")
-      .select("form_url")
-      .eq("singleton", true)
-      .single()
-      .then(({ data }) => {
-        if (active && data?.form_url) setUrl(data.form_url);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
   return (
     <main className="pfsa-access">
       <a className="access-home" href="/">
@@ -32,7 +16,7 @@ export function EnrollmentNotice({ detail }: { detail?: string }) {
       <section
         className="access-card"
         style={{
-          maxWidth: 640,
+          maxWidth: 900,
           margin: "6vh auto",
           background: "var(--cloud-card, white)",
           borderRadius: 20,
@@ -55,24 +39,7 @@ export function EnrollmentNotice({ detail }: { detail?: string }) {
         </h1>
         <p>{enrollmentDescription}</p>
         {detail && <p role="status">{detail}</p>}
-        <a
-          className="access-submit"
-          style={{
-            display: "block",
-            textAlign: "center",
-            textDecoration: "none",
-            margin: "24px 0",
-            padding: "14px 18px",
-            borderRadius: 10,
-            lineHeight: 1.4,
-            fontWeight: 700,
-          }}
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          View Program Details &amp; Enroll
-        </a>
+        <NativeEnrollment/>
         <div style={{ marginBottom: 24 }}>
           <ProgramEntitlements />
         </div>

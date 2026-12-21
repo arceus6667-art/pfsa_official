@@ -31,7 +31,7 @@ export const termsSections: readonly PolicySection[] = [
   {
     title: "Enrollment, payments and access",
     paragraphs: [
-      `The enrollment fee is ${enrollmentFee}. New applicants must complete the official Google Form registration and payment process. Payments are processed through Cashfree Payments under ${parentOrganization}. Access is provisioned by administrators after successful payment confirmation and profile validation; a redirect, screenshot or submitted reference alone does not confirm payment.`,
+      `The enrollment fee is ${enrollmentFee}. New applicants must complete the on-site internship registration and secure payment process. Payments are processed through Cashfree Payments under ${parentOrganization}. Access is provisioned by administrators after successful payment confirmation and profile validation; a redirect, screenshot or submitted reference alone does not confirm payment.`,
       accessDelivery,
       "Candidates from all countries are eligible, subject to applicable requirements and payment availability. Existing authorized candidates may continue using their supported sign-in methods; Google sign-in alone does not enroll a new candidate.",
     ],
@@ -119,7 +119,7 @@ export const privacySections: readonly PolicySection[] = [
   {
     title: "Information collected",
     paragraphs: [
-      "We collect information needed for enrollment and programme administration, including your name, email, assigned User ID, domain, batch, profile validation and enrollment status. The official registration process uses Google Forms. Portal records include assignments, submissions and uploaded files, progress, assessments, issued-document and verification records, support messages, community messages, replies, read receipts and moderation reports.",
+      "We collect information needed for enrollment and programme administration, including your name, email, assigned User ID, domain, batch, profile validation and enrollment status. Applications are collected through forms on this website; course fees and admission are confirmed separately by the academy. Portal records include assignments, submissions and uploaded files, progress, assessments, issued-document and verification records, support messages, community messages, replies, read receipts and moderation reports.",
       "Payment records may include transaction identifiers, amount, status and reconciliation notes. Payments are processed through Cashfree Payments under Skill Set Go Edutech. Do not post passwords, payment authentication codes, full card details or private evidence in community conversations.",
     ],
   },
@@ -133,7 +133,7 @@ export const privacySections: readonly PolicySection[] = [
   {
     title: "Service providers and international participation",
     paragraphs: [
-      "The portal uses Supabase for authentication, database records and private file storage; Google for enrollment forms and optional Google authentication; and email and hosting services for programme delivery. Cashfree and participating banks process payments under their own policies. Complimentary external certification links lead to independent providers with their own privacy and certification policies.",
+      "The portal uses Supabase for authentication, database records and private file storage; Google for optional Google authentication; and email and hosting services for programme delivery. Cashfree and participating banks process payments under their own policies. Complimentary external certification links lead to independent providers with their own privacy and certification policies.",
       "Candidates from all countries may participate, subject to applicable requirements and payment availability. Service providers may process information in countries other than your own, subject to their terms and applicable safeguards.",
     ],
   },
@@ -166,7 +166,7 @@ export const programFaqs = [
   ],
   [
     "How do I enroll?",
-    "Select Register or View Program Details & Enroll to read the updated enrollment notice and open the official Google Form. Complete registration and the payment process. Administrators confirm payment and validate your profile before provisioning access. Public account creation and Google sign-in do not grant a new internship account.",
+    "Select Register or View Program Details & Enroll to read the updated enrollment notice and complete the enrollment form on this website. Complete registration and the secure payment process. Administrators confirm payment and validate your profile before provisioning access. Public account creation and Google sign-in do not grant a new internship account.",
   ],
   [
     "What is included?",
@@ -209,4 +209,3 @@ export const programFaqs = [
     `Existing authorized candidates can continue with their supported Google, User ID/password or email sign-in methods. Verify issued credentials on the Verify page. Use portal Support or ${officialSupportEmail} for assistance.`,
   ],
 ] as const;
-

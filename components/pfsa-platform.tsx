@@ -15,6 +15,7 @@ import { programmes, courses, type Programme } from "@/lib/pfsa-data";
 import { type AppStore } from "@/lib/pfsa-store";
 
 import { BatchReminder } from "./batch-reminder";
+import {NativeEnrollmentPage} from "./native-enrollment";
 import {Workshops,WorkshopTeaser} from './workshops';
 import { ProgramEntitlements } from "./program-entitlements";
 import {
@@ -29,6 +30,7 @@ import {
 } from "@/lib/program-policy";
 
 type Page =
+  | "enroll"
   | "workshops"
   | "home"
   | "internships"
@@ -497,7 +499,7 @@ function Courses() {
               {c.description}
             </p>
             <a
-              href="/register"
+              href={"/enroll?type=course&programme="+encodeURIComponent(c.title)}
               className="mt-6 inline-block font-bold text-[#9c742f]"
             >
               Request details →
@@ -609,6 +611,8 @@ export function Platform({ page }: { page: Page }) {
       <><Home /><WorkshopTeaser/></>
     ) : page === "workshops" ? (
       <Workshops/>
+    ) : page === "enroll" ? (
+      <NativeEnrollmentPage/>
     ) : page === "courses" ? (
       <Courses />
     ) : page === "faq" ? (
@@ -624,4 +628,3 @@ export function Platform({ page }: { page: Page }) {
     );
   return <Layout>{content}</Layout>;
 }
-

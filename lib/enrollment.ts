@@ -1,5 +1,5 @@
 import { cloud } from "./pfsa-cloud";
-export const enrollmentFormDefault = "https://forms.gle/Q3NUwxC8e2dmo4sD8";
+export const enrollmentFormDefault = "/enroll";
 export const enrollmentTitle = "Updated Internship Enrollment Policy";
 export const enrollmentDescription =
   "Pramaan Forensics Academy has updated its internship enrollment process and program policies. New applicants are required to complete the official registration and payment process before receiving access to the internship portal.";
