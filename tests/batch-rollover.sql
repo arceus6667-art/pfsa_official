@@ -4,9 +4,9 @@ do $$ declare sample record;batch record;rows_before integer;begin
  ('2026-11-16T23:59:59.999+05:30'::timestamptz,'A1/2026','2026-11-17'::date),
  ('2026-11-17T00:00:00+05:30'::timestamptz,'A2/2026','2026-12-15'::date),
  ('2026-12-14T23:59:59.999+05:30'::timestamptz,'A2/2026','2026-12-15'::date),
- ('2026-12-15T00:00:00+05:30'::timestamptz,'01/2027','2027-01-15'::date),
- ('2027-01-15T00:00:00+05:30'::timestamptz,'02/2027','2027-02-15'::date),
- ('2027-12-15T00:00:00+05:30'::timestamptz,'01/2028','2028-01-15'::date)
+ ('2026-12-15T00:00:00+05:30'::timestamptz,'01/2027','2027-01-01'::date),
+ ('2027-01-01T00:00:00+05:30'::timestamptz,'02/2027','2027-02-01'::date),
+ ('2027-12-15T00:00:00+05:30'::timestamptz,'01/2028','2028-01-01'::date)
  ) as v(at_time,label,starts) loop
   select * into batch from public.pfsa_upcoming_batch(sample.at_time);
   if batch.name<>sample.label or batch.start_date<>sample.starts or batch.end_date<>sample.starts+27 then raise exception 'Batch transition failed for %',sample.at_time;end if;

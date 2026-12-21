@@ -43,7 +43,7 @@ export function BatchReminder() {
             year: "numeric",
           })}
           . Explore six forensic domains. {enrollmentFee} enrollment includes flexible
-          completion beyond the official batch end date.
+          completion beyond the official batch end date. Limited to 25 candidates per batch.
         </p>
         <a href="/register">View Program Details &amp; Enroll</a>
       </div>
@@ -57,4 +57,3 @@ export function BatchReminder() {
     </aside>
   );
 }
-

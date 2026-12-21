@@ -295,7 +295,7 @@ function Countdown() {
             }).format(new Date(batch.startAt))}
           </h2>
           <p className="mt-1 text-sm text-white/70">
-            Official batch dates · Asia/Kolkata. Assignments can be completed
+            25 candidates per batch. Monthly commencement on the 1st · Asia/Kolkata. Assignments can be completed
             beyond the batch end date.
           </p>
         </div>
