@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { upcomingBatch } from "@/lib/batch-schedule";
+import { enrollmentFee } from "@/lib/program-policy";
 import "./start-choice.css";
 export function BatchReminder() {
   const [show, setShow] = useState(false);
@@ -41,7 +42,7 @@ export function BatchReminder() {
             month: "long",
             year: "numeric",
           })}
-          . Explore six forensic domains. INR 500 enrollment includes flexible
+          . Explore six forensic domains. {enrollmentFee} enrollment includes flexible
           completion beyond the official batch end date.
         </p>
         <a href="/register">View Program Details &amp; Enroll</a>
@@ -56,3 +57,4 @@ export function BatchReminder() {
     </aside>
   );
 }
+

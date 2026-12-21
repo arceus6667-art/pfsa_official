@@ -2,7 +2,7 @@
 export const policyUpdated = "29 November 2026";
 export const parentOrganization = "Skill Set Go Edutech";
 export const internshipName = "Digital Forensics Internship Program";
-export const enrollmentFee = "INR 500";
+export const enrollmentFee = "INR 1,000";
 export const officialSupportEmail = "admin@prammanforensics.com";
 export const programEntitlements = [
   "Official Internship Offer Letter",
@@ -177,7 +177,7 @@ export const programFaqs = [
   ["Can I complete the internship after the batch ends?", flexibleCompletion],
   [
     "Do paid candidates pay again for completion documents?",
-    "No. The Certificate of Completion and Letter of Recommendation are included in the INR 500 enrollment fee. Issuance requires successful completion and approval; documents can then be accessed through the portal and the registered email delivery process.",
+    `No. The Certificate of Completion and Letter of Recommendation are included in the ${enrollmentFee} enrollment fee. Issuance requires successful completion and approval; documents can then be accessed through the portal and the registered email delivery process.`,
   ],
   ["What changes for existing candidates?", legacyProtection],
   [
@@ -209,3 +209,4 @@ export const programFaqs = [
     `Existing authorized candidates can continue with their supported Google, User ID/password or email sign-in methods. Verify issued credentials on the Verify page. Use portal Support or ${officialSupportEmail} for assistance.`,
   ],
 ] as const;
+

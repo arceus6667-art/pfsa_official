@@ -37,6 +37,7 @@ import {EnrollmentNotice} from './enrollment-notice';
 import {requirePortalAccess,signInIdentifier} from '@/lib/enrollment';
 import {AdminEnrollment} from './admin-enrollment';
 import {AdminWorkshops} from './admin-workshops';
+import {enrollmentFee} from '@/lib/program-policy';
 import {canSubmitWork,untilStart,A2_SUBMISSIONS_TIME,type StartChoice,type StartOptions} from '@/lib/start-choice';
 
 import {verifiedWorkspaceUser,createWorkspaceRefreshGate} from '@/lib/workspace-session';
@@ -534,7 +535,7 @@ export function AcademyCloud({
         <a href="/">← Academy home</a>
         <h1>Choose your forensic learning pathway</h1>
         <p>
-          Digital Forensics Internship Program · INR 500 enrollment · One-month virtual internship with flexible completion timelines. Pramaan Forensics Academy is an initiative of Skill Set Go Edutech.
+          Digital Forensics Internship Program · {enrollmentFee} enrollment · One-month virtual internship with flexible completion timelines. Pramaan Forensics Academy is an initiative of Skill Set Go Edutech.
         </p>
         <p role="status">{notice}</p>
         <div className="cloud-grid">

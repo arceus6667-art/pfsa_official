@@ -19,6 +19,7 @@ import {Workshops,WorkshopTeaser} from './workshops';
 import { ProgramEntitlements } from "./program-entitlements";
 import {
   accessDelivery,
+  enrollmentFee,
   policyUpdated,
   programFaqs,
   privacySections,
@@ -371,7 +372,7 @@ function Home() {
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600 dark:text-slate-300">
               Digital Forensics Internship Program: a one-month virtual
-              internship with flexible completion timelines. Enroll for INR 500
+              internship with flexible completion timelines. Enroll for {enrollmentFee}{" "}
               and complete guided assignments at your own pace. An initiative of
               Skill Set Go Edutech.
             </p>
@@ -407,7 +408,7 @@ function Home() {
         <Title
           tag="Explore programmes"
           title="Learning pathways, built around practice."
-          text="Choose from six forensic domains. INR 500 enrollment includes your portal, learning resources and completion documents after successful fulfillment and approval."
+          text={`Choose from six forensic domains. ${enrollmentFee} enrollment includes your portal, learning resources and completion documents after successful fulfillment and approval.`}
         />
         <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {store?.programmes.slice(0, 6).map((p) => (
