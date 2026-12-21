@@ -36,6 +36,7 @@ import {NotificationBell,AdminNotifications,useNotifications} from './notificati
 import {EnrollmentNotice} from './enrollment-notice';
 import {requirePortalAccess,signInIdentifier} from '@/lib/enrollment';
 import {AdminEnrollment} from './admin-enrollment';
+import {AdminWorkshops} from './admin-workshops';
 import {canSubmitWork,untilStart,A2_SUBMISSIONS_TIME,type StartChoice,type StartOptions} from '@/lib/start-choice';
 
 import {verifiedWorkspaceUser,createWorkspaceRefreshGate} from '@/lib/workspace-session';
@@ -53,6 +54,7 @@ const adminTabs = [
   "Overview",
   "Students & records",
   "Enrollment",
+  "Workshops",
   "Batches",
   "Weekly tracking",
   "Candidates",
@@ -681,6 +683,7 @@ export function AcademyCloud({
           </p>
         )}
         {isAdmin&&tab==="Enrollment"&&<AdminEnrollment/>}
+        {isAdmin&&tab==="Workshops"&&<AdminWorkshops/>}
         {isAdmin && ["Overview","Students & records","Batches","Weekly tracking"].includes(tab) && <AdminReports view={tab} profiles={profiles} records={records} busy={busy} run={run}/>}
         {isAdmin && tab === "Candidates" && (
           <section>
@@ -1148,3 +1151,4 @@ export function AcademyCloud({
     </main>
   );
 }
+

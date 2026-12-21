@@ -15,6 +15,7 @@ import { programmes, courses, type Programme } from "@/lib/pfsa-data";
 import { type AppStore } from "@/lib/pfsa-store";
 
 import { BatchReminder } from "./batch-reminder";
+import {Workshops,WorkshopTeaser} from './workshops';
 import { ProgramEntitlements } from "./program-entitlements";
 import {
   accessDelivery,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/program-policy";
 
 type Page =
+  | "workshops"
   | "home"
   | "internships"
   | "courses"
@@ -112,6 +114,7 @@ function Header({ dark, toggle }: { dark: boolean; toggle: () => void }) {
             ["Home", "/"],
             ["Internships", "/internships"],
             ["Courses", "/courses"],
+            ["Workshops", "/workshops"],
             ["Verify", "/verify"],
           ].map(([name, href]) => (
             <a href={href} key={href} onClick={() => setOpen(false)}>
@@ -171,6 +174,7 @@ function Footer() {
           <div className="mt-3 grid gap-2 text-sm">
             <a href="/internships">Internships</a>
             <a href="/courses">Courses</a>
+            <a href="/workshops">Workshops</a>
             <a href="/verify">Verify documents</a>
           </div>
         </div>
@@ -601,7 +605,9 @@ function Refund() {
 export function Platform({ page }: { page: Page }) {
   const content =
     page === "home" ? (
-      <Home />
+      <><Home /><WorkshopTeaser/></>
+    ) : page === "workshops" ? (
+      <Workshops/>
     ) : page === "courses" ? (
       <Courses />
     ) : page === "faq" ? (
@@ -617,3 +623,4 @@ export function Platform({ page }: { page: Page }) {
     );
   return <Layout>{content}</Layout>;
 }
+
